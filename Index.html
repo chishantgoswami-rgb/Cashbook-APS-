@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AARAMBH PUBLIC SCHOOL - Account Cash Book</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;background:#fff7ed;color:#1e293b}
+header{background:#ea580c;color:#fff;padding:14px;text-align:center}header h1{margin:0;font-size:20px}header p{margin:4px 0 0}
+.badge{background:#1e3a8a;color:#fff;display:inline-block;padding:6px 12px;border-radius:20px;margin-top:8px;font-weight:700;font-size:13px}
+.wrap{max-width:720px;margin:auto;padding:12px}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+label{font-size:13px;font-weight:700;display:block;margin:8px 0 4px}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px}
+button{padding:10px 14px;border:0;border-radius:10px;font-weight:700;cursor:pointer}
+.btn{background:#ea580c;color:#fff;width:100%;margin-top:10px;font-size:16px}
+.datebtn{background:#fff7ed;border:1px solid #fdba74}.datebtn.active{background:#ea580c;color:#fff}
+.totals{display:flex;gap:8px;text-align:center}.totals div{flex:1;background:#f8fafc;border-radius:12px;padding:10px}
+.totals b{font-size:18px}.green{color:#16a34a}.red{color:#dc2626}
+.entry{border-top:1px dashed #cbd5e1;padding:8px 0;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.small{font-size:12px;color:#64748b}.edit{background:#2563eb;color:#fff}.del{background:#dc2626;color:#fff}
+footer{text-align:center;font-size:12px;color:#64748b;padding:12px}
+</style></head><body>
+<header><h1>🏫 AARAMBH PUBLIC SCHOOL, MAHASAMUND</h1><p>💰 ACCOUNT CASH BOOK - Nursery To 8th</p><div class="badge">⭐ App Developed By Chintu Sir</div></header>
+<div class="wrap">
+<div class="card"><b>📅 Date Chuno</b><div id="dates" class="row" style="margin-top:8px"></div><label>Ya koi aur date</label><input type="date" id="dateInput"><div class="small" id="selText"></div></div>
+<div class="card totals"><div>Aaj Income<br><b class="green" id="tIn">₹0</b></div><div>Aaj Kharcha<br><b class="red" id="tOut">₹0</b></div><div>Balance<br><b id="tBal">₹0</b></div></div>
+<div class="card"><h3 style="margin:0">➕ Nayi Entry <span id="editTag"></span></h3>
+<label>Type</label><select id="type"><option value="Income">Income</option><option value="Expense">Expense / Kharcha</option></select>
+<label>Naam / Detail</label><input id="name" placeholder="Jaise - Priyanshu Fees, Grocery">
+<label>Amount ₹</label><input id="amt" type="number" placeholder="0">
+<label>Payment</label><select id="pay"><option>Cash</option><option>Online</option></select>
+<button class="btn" onclick="save()">✅ Save Entry</button>
+<button onclick="cancelEdit()" id="cancelBtn" style="display:none;background:#e2e8f0;width:100%;margin-top:8px">Cancel Edit</button>
+</div>
+<div class="card"><h3 style="margin:0">📋 Is Date Ki Entries</h3><div id="list"></div></div>
+<div class="card"><h3 style="margin:0">📋 Saari Entries</h3><div id="allList"></div></div>
+</div><footer>App Developed By CHINTU SIR | AARAMBH PUBLIC SCHOOL, MAHASAMUND<br>Data is phone ke browser me save hota hai</footer>
+<script>
+let entries=JSON.parse(localStorage.getItem('aps_account_v1')||'[]');
+let sel=new Date(); sel.setHours(0,0,0,0);
+let editId=null;
+function fmt(d){return d.toLocaleDateString('hi-IN',{day:'numeric',month:'short',year:'numeric'})}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function renderDates(){
+  let c=document.getElementById('dates');c.innerHTML='';
+  for(let i=0;i<6;i++){let d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);
+    let b=document.createElement('button');b.className='datebtn'+(iso(d)===iso(sel)?' active':'');b.textContent=(i===0?'Aaj - ':'')+fmt(d);
+    b.onclick=()=>{sel=d;document.getElementById('dateInput').value=iso(d);render()};c.appendChild(b);}
+  document.getElementById('dateInput').value=iso(sel);
+}
+function render(){
+  renderDates();
+  document.getElementById('selText').textContent='Ye entry is date par save hogi: '+fmt(sel);
+  let day=entries.filter(e=>e.date===iso(sel));
+  let tin=day.filter(e=>e.type==='Income').reduce((s,e)=>s+Number(e.amt||0),0);
+  let tout=day.filter(e=>e.type==='Expense').reduce((s,e)=>s+Number(e.amt||0),0);
+  let allIn=entries.filter(e=>e.type==='Income').reduce((s,e)=>s+Number(e.amt||0),0);
+  let allOut=entries.filter(e=>e.type==='Expense').reduce((s,e)=>s+Number(e.amt||0),0);
+  document.getElementById('tIn').textContent='₹'+tin;document.getElementById('tOut').textContent='₹'+tout;document.getElementById('tBal').textContent='₹'+(allIn-allOut);
+  document.getElementById('list').innerHTML=day.length?day.map(row).join(''):'<p class="small">Is date par koi entry nahi hai</p>';
+  let sorted=[...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('allList').innerHTML=sorted.length?sorted.map(row).join(''):'<p class="small">Abhi koi entry nahi hai</p>';
+}
+function row(e){return `<div class="entry"><div><b>${e.name}</b><div class="small">${fmt(new Date(e.date+'T00:00:00'))} • ${e.type} • ${e.pay}</div></div><div style="text-align:right"><b class="${e.type==='Income'?'green':'red'}">₹${e.amt}</b><br><button class="edit" onclick="editE('${e.id}')">Edit</button> <button class="del" onclick="delE('${e.id}')">Delete</button></div></div>`}
+function save(){
+  let name=document.getElementById('name').value.trim();let amt=document.getElementById('amt').value;
+  if(!name||!amt){alert('Naam aur Amount likho');return}
+  if(editId){let e=entries.find(x=>x.id===editId);e.name=name;e.amt=amt;e.type=document.getElementById('type').value;e.pay=document.getElementById('pay').value;e.date=iso(sel);editId=null;document.getElementById('editTag').textContent='';document.getElementById('cancelBtn').style.display='none';}
+  else entries.unshift({id:Date.now().toString(),date:iso(sel),type:document.getElementById('type').value,name,pay:document.getElementById('pay').value,amt});
+  localStorage.setItem('aps_account_v1',JSON.stringify(entries));document.getElementById('name').value='';document.getElementById('amt').value='';render();
+}
+function editE(id){let e=entries.find(x=>x.id===id);editId=id;sel=new Date(e.date+'T00:00:00');document.getElementById('name').value=e.name;document.getElementById('amt').value=e.amt;document.getElementById('type').value=e.type;document.getElementById('pay').value=e.pay;document.getElementById('editTag').textContent='(Edit kar rahe ho)';document.getElementById('cancelBtn').style.display='block';render();window.scrollTo({top:0,behavior:'smooth'})}
+function cancelEdit(){editId=null;document.getElementById('editTag').textContent='';document.getElementById('cancelBtn').style.display='none';document.getElementById('name').value='';document.getElementById('amt').value='';}
+function delE(id){if(!confirm('Kya aap is entry ko delete karna chahte ho?'))return;entries=entries.filter(x=>x.id!==id);localStorage.setItem('aps_account_v1',JSON.stringify(entries));render()}
+document.getElementById('dateInput').onchange=(ev)=>{sel=new Date(ev.target.value+'T00:00:00');render()};
+render();
+</script></body></html>
